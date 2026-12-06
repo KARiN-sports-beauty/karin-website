@@ -855,6 +855,18 @@ body.index-page.is-header-on-logo .hamburger span {
 }
 
 
+/* セクション英語ラベル（YOUR VOICE と同じ） */
+.section-eyebrow {
+  font-family: "Playfair Display", serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: #c0a062;
+  margin: 0 0 14px;
+  line-height: 1.4;
+}
+
+
 /* ===============================
    こんな方へ（共感セクション）
    #about の直後・お知らせの前
@@ -1200,6 +1212,13 @@ body.index-page.is-header-on-logo .hamburger span {
   max-width: 1200px;
 }
 
+.intro-heading {
+  grid-area: title;
+  justify-self: start;
+  width: fit-content;
+  max-width: 100%;
+}
+
 .intro-image {
   grid-area: image;
 }
@@ -1220,9 +1239,7 @@ body.index-page.is-header-on-logo .hamburger span {
 }
 
 .greeting-section .section-title {
-  grid-area: title;
   display: inline-block;
-  justify-self: start;
   position: relative;
   font-size: 1.72rem;
   font-weight: 600;
@@ -1782,6 +1799,19 @@ body.index-page .br-sp {
   font-size: 2rem;
   font-weight: 600;
   margin-bottom: 25px;
+}
+
+.treatment-overview .section-eyebrow {
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  line-height: 1.4;
+  opacity: 1;
+  width: auto;
+  max-width: none;
+  margin: 0 0 14px;
+  text-align: center;
+  color: #c0a062;
 }
 
 /* 説明文 */
@@ -2808,15 +2838,6 @@ body.index-page .access-section .access-schedule-note {
   padding: 90px 5% 100px;
 }
 
-.review-eyebrow {
-  font-family: "Playfair Display", serif;
-  font-size: 0.82rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  color: #c0a062;
-  margin: 0 0 14px;
-}
-
 .review-heading {
   display: inline-block;
   position: relative;
@@ -3802,12 +3823,23 @@ section[id],
     text-align: center;
   }
 
+  .intro-heading {
+    justify-self: center;
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
+  }
+
+  .intro-heading .section-eyebrow {
+    text-align: center;
+  }
+
   .greeting-section .section-title {
     font-size: 1.45rem;
     letter-spacing: 0.04em;
     margin: 0 0 4px;
     justify-self: auto;
-    text-align: left;
+    text-align: center;
   }
 
   body.index-page .br-sp {
