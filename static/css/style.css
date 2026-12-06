@@ -2798,6 +2798,121 @@ body.index-page .access-section .access-schedule-note {
 
 
 /* ===============================
+   Google口コミ
+   ご予約・お問い合わせの直後・フッターの直前
+=============================== */
+.review-section {
+  background-color: #fafafa;
+  color: #1E3A5F;
+  text-align: center;
+  padding: 90px 5% 100px;
+}
+
+.review-eyebrow {
+  font-family: "Playfair Display", serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: #c0a062;
+  margin: 0 0 14px;
+}
+
+.review-heading {
+  display: inline-block;
+  position: relative;
+  max-width: 100%;
+  box-sizing: border-box;
+  font-size: 1.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.65;
+  color: #1E3A5F;
+  margin: 0 0 12px;
+  padding: 0 0 16px;
+}
+
+.review-heading::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 48px;
+  height: 1.5px;
+  background-color: #c0a062;
+  border-radius: 2px;
+}
+
+.review-text {
+  width: auto;
+  max-width: min(28em, 100%);
+  margin: 12px auto 40px;
+  font-size: 1rem;
+  color: #4a5f7a;
+  line-height: 1.8;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.review-links {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 36px 48px;
+}
+
+.review-link-item {
+  flex: 1 1 220px;
+  max-width: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.review-link-lead {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 14px;
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: #4a5f7a;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+  text-align: left;
+}
+
+.review-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  min-width: 220px;
+  max-width: 100%;
+  padding: 12px 26px;
+  border: 1px solid #c0a062;
+  border-radius: 40px;
+  background: #ffffff;
+  color: #1E3A5F;
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  box-sizing: border-box;
+  white-space: nowrap;
+  transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
+}
+
+@media (hover: hover) {
+  .review-link:hover {
+    background: #1E3A5F;
+    color: #ffffff;
+    border-color: #1E3A5F;
+  }
+}
+
+
+/* ===============================
    フッター
 =============================== */
 .footer {
@@ -3026,7 +3141,8 @@ section[id],
 #news,
 #blog,
 #access,
-#contact-section {
+#contact-section,
+#review-section {
   scroll-margin-top: 72px; /* ← ヘッダー高さに応じて調整 */
 }
 
@@ -3334,6 +3450,19 @@ section[id],
     font-size: 0.85rem;
   }
 
+  /* ---------- Google口コミ ---------- */
+  .review-section {
+    padding: 60px 5% 70px;
+  }
+
+  .review-heading {
+    font-size: 1.5rem;
+  }
+
+  .review-links {
+    gap: 28px 32px;
+  }
+
   /* ---------- フッター ---------- */
   .footer {
     padding: 64px 5% 36px;
@@ -3361,7 +3490,8 @@ section[id],
   #news,
   #blog,
   #access,
-  #contact-section {
+  #contact-section,
+  #review-section {
     scroll-margin-top: 68px; /* ← ヘッダー高さに応じて調整 */
   }
 
@@ -3511,7 +3641,8 @@ section[id],
   #news,
   #blog,
   #access,
-  #contact-section {
+  #contact-section,
+  #review-section {
     scroll-margin-top: 68px;
   }
 
@@ -3876,6 +4007,16 @@ section[id],
     text-align: left;
   }
 
+  .review-heading {
+    font-size: 1.4rem;
+    letter-spacing: 0.04em;
+  }
+
+  .review-text {
+    margin-bottom: 32px;
+    padding: 0 8px;
+  }
+
   .access-container {
     flex-direction: column;
     gap: 40px;
@@ -4022,7 +4163,8 @@ section[id],
   #news,
   #blog,
   #access,
-  #contact-section {
+  #contact-section,
+  #review-section {
     scroll-margin-top: 60px;
   }
 
@@ -4447,6 +4589,41 @@ section[id],
     padding: 11px 0;
   }
 
+  /* ==========================
+     Google口コミ
+  ========================== */
+  .review-heading {
+    font-size: 1.32rem;
+    line-height: 1.5;
+    letter-spacing: 0.04em;
+  }
+
+  .review-text {
+    font-size: 0.92rem;
+    margin-bottom: 30px;
+    padding: 0 8px;
+  }
+
+  .review-links {
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+  }
+
+  .review-link-item {
+    flex: none;
+    width: 100%;
+    max-width: 280px;
+  }
+
+  .review-link {
+    width: 80%;
+    min-width: 210px;
+    max-width: 260px;
+    min-height: 44px;
+    padding: 11px 22px;
+  }
+
 
   /* ==========================
      フッター
@@ -4728,6 +4905,35 @@ section[id],
     margin-bottom: 28px !important;
   }
 
+  /* ==========================
+      Google口コミ
+  ========================== */
+  .review-heading {
+    font-size: 1.28rem;
+    line-height: 1.5;
+    letter-spacing: 0.03em;
+  }
+
+  .review-text {
+    font-size: 0.88rem;
+    line-height: 1.7;
+    padding: 0 4px;
+  }
+
+  .review-links {
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+  }
+
+  .review-link {
+    width: 82%;
+    min-width: 210px;
+    max-width: 260px;
+    min-height: 44px;
+    padding: 12px 22px;
+  }
+
 
   /* ==========================
       フッター
@@ -4985,6 +5191,13 @@ section[id],
 
   .services-name {
     font-size: 1.18rem;
+  }
+
+  /* ==========================
+       Google口コミ
+  ========================== */
+  .review-heading {
+    font-size: 1.22rem;
   }
 
   /* ==========================
