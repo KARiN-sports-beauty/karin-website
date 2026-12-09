@@ -704,7 +704,7 @@ def media_calls(post_http, **required):
 def test_carousel():
     two_http = MediaHttp()
     two_result, two_db, _two_log, _acc, two_status = run_create(carousel_record(2), two_http)
-    child_payloads = media_calls(two_http, is_carousel_item="true")
+    child_payloads = media_calls(two_http, is_carousel_item=True)
     report(two_result["ok"] and two_db.row["status"] == "posted", "2枚カルーセルは公開成功で posted")
     report(two_db.row["external_id"] == MEDIA_ID, "カルーセル成功時はメディアIDを保存する")
     report(
@@ -714,7 +714,8 @@ def test_carousel():
             "https://karin-sb.jp/static/images/notes/1.jpg",
         ]
         and all("caption" not in item for item in child_payloads)
-        and all(item.get("media_type") == "IMAGE" for item in child_payloads),
+        and all("media_type" not in item for item in child_payloads)
+        and all(item.get("is_carousel_item") is True for item in child_payloads),
         "子コンテナは選択順の画像だけで、captionを付けない",
         str([item.get("image_url") for item in child_payloads]),
     )
@@ -737,7 +738,7 @@ def test_carousel():
 
     ten_http = MediaHttp()
     ten_result, ten_db, _ten_log, _acc, ten_status = run_create(carousel_record(10), ten_http)
-    ten_children = media_calls(ten_http, is_carousel_item="true")
+    ten_children = media_calls(ten_http, is_carousel_item=True)
     report(ten_result["ok"] and ten_db.row["status"] == "posted", "10枚カルーセルも公開できる")
     report(len(ten_children) == 10 and len(ten_http.child_ids) == 10, "10枚は子コンテナを10個作る")
     report(
@@ -912,16 +913,16 @@ def test_instagram_graph_fetch_url():
     child = instagram_graph.build_instagram_child_payload(japanese)
     report(
         child.get("image_url") == fetch_url
-        and child.get("is_carousel_item") == "true"
-        and child.get("media_type") == "IMAGE"
+        and child.get("is_carousel_item") is True
+        and "media_type" not in child
         and "caption" not in child,
-        "カルーセル子はIMAGEとASCII取得URLだけ送る",
+        "カルーセル子はASCII取得URLとis_carousel_itemだけ送る",
         str(child),
     )
     single = instagram_graph.build_instagram_media_payload("本文", japanese)
     report(
         single.get("image_url") == fetch_url
-        and single.get("media_type") == "IMAGE"
+        and "media_type" not in single
         and single.get("caption") == "本文",
         "単一画像も日本語ファイルは /ig-media/ にする",
         str(single),
@@ -1246,7 +1247,7 @@ def test_instagram_failure_diag():
     report(
         "step=carousel_item" in detail
         and "is_carousel_item=true" in detail
-        and "media_type=IMAGE" in detail
+        and "media_type=" not in detail
         and "image_url=https://karin-sb.jp/static/images/notes/0.jpg" in detail,
         "失敗履歴に1枚目へ送った送信パラメータを残す",
         detail,
@@ -1314,8 +1315,8 @@ def main():
 
     payload = instagram_graph.build_instagram_media_payload("本文", IMAGE)
     report(
-        payload == {"image_url": PUBLIC_IMAGE, "caption": "本文", "media_type": "IMAGE"},
-        "単一画像の送信はIMAGEのimage_urlとcaption",
+        payload == {"image_url": PUBLIC_IMAGE, "caption": "本文"},
+        "単一画像の送信はimage_urlとcaptionだけ",
     )
 
     url = instagram_graph.instagram_media_url(IG_USER)
@@ -1361,7 +1362,6 @@ def main():
         == {
             "image_url": PUBLIC_IMAGE,
             "caption": sample_record()["body"],
-            "media_type": "IMAGE",
         }
         and post_http.last_publish == {"creation_id": CREATION_ID},
         "コンテナ作成のあと media_publish する",
@@ -1554,9 +1554,10 @@ def main():
         def json(self):
             return {"id": CREATION_ID}
 
-    def fake_post(url, data=None, headers=None, timeout=None):
+    def fake_post(url, data=None, json=None, headers=None, timeout=None):
         captured["url"] = url
         captured["data"] = data
+        captured["json"] = json
         captured["headers"] = headers
         captured["timeout"] = timeout
         return FakeResponse()
@@ -1577,10 +1578,12 @@ def main():
         and body == {"id": CREATION_ID}
         and TOKEN not in (captured.get("url") or "")
         and PAGE_TOKEN not in (captured.get("url") or "")
-        and "access_token" not in (captured.get("data") or {})
+        and captured.get("data") is None
+        and captured.get("json") == payload
+        and "access_token" not in (captured.get("json") or {})
         and header_auth.startswith("Bearer ")
         and captured.get("timeout") == 30,
-        "実送信口はヘッダー認証で、クエリと本文にトークンを置かない",
+        "実送信口はJSON本文とヘッダー認証で、クエリと本文にトークンを置かない",
     )
 
     captured_get = {}

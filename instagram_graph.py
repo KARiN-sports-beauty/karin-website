@@ -242,7 +242,6 @@ def build_instagram_media_payload(body, image_url):
     return {
         "image_url": image,
         "caption": preview["caption"],
-        "media_type": "IMAGE",
     }
 
 
@@ -258,8 +257,7 @@ def build_instagram_child_payload(image_url):
         raise MetaGraphRefused("画像は公開された https のJPEGにしてください")
     return {
         "image_url": fetch_url,
-        "is_carousel_item": "true",
-        "media_type": "IMAGE",
+        "is_carousel_item": True,
     }
 
 
@@ -750,7 +748,7 @@ def instagram_post_exchange(url, *, access_token, body, timeout=REQUEST_TIMEOUT_
     try:
         response = requests.post(
             url,
-            data=body,
+            json=body,
             headers={"Authorization": f"Bearer {token}"},
             timeout=timeout,
         )
