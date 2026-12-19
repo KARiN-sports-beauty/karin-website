@@ -30,24 +30,33 @@
     <label id="reserved_at_label" class="form-field" style="display: block; margin-bottom: 6px; font-weight: 600; color: #1E3A5F;">開始日時</label>
     <div class="admin-reservation-start-pickers">
       <div class="admin-reservation-native-input-wrap">
-        <input type="text" id="reserved_at_date" class="admin-reservation-start-date" aria-label="開始日" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="2026-11-25" value="{{ initial_date_part or '' }}">
+        <input type="date" id="reserved_at_date" class="admin-reservation-start-date" aria-label="開始日" autocomplete="off" value="{{ initial_date_part or '' }}">
       </div>
-      <div class="admin-reservation-native-input-wrap">
-        <input type="text" id="reserved_at_time" class="admin-reservation-start-time" aria-label="開始時刻" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="14:00" value="{{ initial_time_part or '' }}">
-      </div>
+      {% set start_clock = initial_time_part or '' %}
+      {% set selected_hour = '%02d'|format(start_clock.split(':')[0]|int) if start_clock and ':' in start_clock else '' %}
+      {% set selected_minute = '%02d'|format(start_clock.split(':')[1]|int) if start_clock and ':' in start_clock else '' %}
+      {% set hour_id = 'reserved_at_hour' %}
+      {% set minute_id = 'reserved_at_minute' %}
+      {% set hour_label = '開始時' %}
+      {% set minute_label = '開始分' %}
+      {% include '_admin_reservation_clock_selects.html' %}
     </div>
     <input type="hidden" name="reserved_at" id="reserved_at" value="{{ initial_date or '' }}">
-    <small style="color: #666; font-size: 0.85rem; display: block; margin-top: 4px;">日付は 2026-11-25、時刻は 14:00 の形式で入力できます（24:00〜26:00可）。院内・出張・帯同・予定・休憩で同じ開始日時です。</small>
+    <small style="color: #666; font-size: 0.85rem; display: block; margin-top: 4px;">日付はカレンダー、時刻は時間と分（15分刻み）から選べます。24:00〜26:00も選べます。院内・出張・帯同・予定・休憩で同じ開始日時です。</small>
   </div>
 
   <div id="field_duration_section" style="margin-bottom: 20px; display: none;">
     <label id="field_end_time_label" class="form-field" style="display: block; margin-bottom: 6px; font-weight: 600; color: #1E3A5F;">終了時刻</label>
-    <div class="admin-reservation-start-pickers">
-      <div class="admin-reservation-native-input-wrap">
-        <input type="text" name="field_end_time" id="field_end_time" class="admin-reservation-start-time" aria-label="終了時刻" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="15:00" value="{{ initial_end_time or '19:00' }}">
-      </div>
-    </div>
-    <small id="field_duration_hint" style="color: #666; font-size: 0.85rem; display: block; margin-top: 4px;">開始は上の日時、終了はここで指定します（24:00〜26:00で深夜跨ぎ可。翌日早朝は 01:00 等でも可）。</small>
+    {% set end_clock = initial_end_time or '19:00' %}
+    {% set selected_hour = '%02d'|format(end_clock.split(':')[0]|int) if end_clock and ':' in end_clock else '' %}
+    {% set selected_minute = '%02d'|format(end_clock.split(':')[1]|int) if end_clock and ':' in end_clock else '' %}
+    {% set hour_id = 'field_end_hour' %}
+    {% set minute_id = 'field_end_minute' %}
+    {% set hour_label = '終了時' %}
+    {% set minute_label = '終了分' %}
+    {% include '_admin_reservation_clock_selects.html' %}
+    <input type="hidden" name="field_end_time" id="field_end_time" value="{{ initial_end_time or '19:00' }}">
+    <small id="field_duration_hint" style="color: #666; font-size: 0.85rem; display: block; margin-top: 4px;">開始は上の日時、終了は時間と分（15分刻み）で指定します（24:00〜26:00で深夜跨ぎ可。翌日早朝は 01:00 等でも可）。</small>
   </div>
   
   <!-- 患者選択方式 -->
@@ -687,14 +696,24 @@ function clearHiddenFormRequired() {
   });
 }
 
+function syncStartDatetimeRequired(on) {
+  ['reserved_at_date', 'reserved_at_hour', 'reserved_at_minute'].forEach(function(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (on) el.setAttribute('required', 'required');
+    else el.removeAttribute('required');
+  });
+}
+
 function syncTimeBlockEndRequired(placeType) {
-  const fend = document.getElementById('field_end_time');
-  if (!fend) return;
-  if (RESERVATION_TIME_BLOCK_TYPES.indexOf(placeType) >= 0) {
-    fend.setAttribute('required', 'required');
-  } else {
-    fend.removeAttribute('required');
-  }
+  const hourEl = document.getElementById('field_end_hour');
+  const minEl = document.getElementById('field_end_minute');
+  const on = RESERVATION_TIME_BLOCK_TYPES.indexOf(placeType) >= 0;
+  [hourEl, minEl].forEach(function(el) {
+    if (!el) return;
+    if (on) el.setAttribute('required', 'required');
+    else el.removeAttribute('required');
+  });
 }
 
 function memoLabelsForPlaceType(placeType) {
@@ -768,11 +787,10 @@ function updatePlaceTypeFields() {
     if (additionalMenuSection) additionalMenuSection.style.display = 'block';
     
     const patientIdInput = document.getElementById('patient_id');
-    const reservedAtInput = document.getElementById('reserved_at');
     const areaSelect = document.getElementById('area');
     const menuSelect = document.getElementById('menu');
     if (patientIdInput) patientIdInput.setAttribute('required', 'required');
-    if (reservedAtInput) reservedAtInput.setAttribute('required', 'required');
+    syncStartDatetimeRequired(true);
     if (areaSelect) areaSelect.setAttribute('required', 'required');
     if (menuSelect) menuSelect.setAttribute('required', 'required');
   }
@@ -794,11 +812,10 @@ function updatePlaceTypeFields() {
     if (areaSelect) areaSelect.removeAttribute('required');
     if (menuSelect) menuSelect.removeAttribute('required');
     
-    const reservedAtInput = document.getElementById('reserved_at');
-    if (reservedAtInput) reservedAtInput.setAttribute('required', 'required');
+    syncStartDatetimeRequired(true);
     const fend = document.getElementById('field_end_time');
     if (fieldEndLabel) fieldEndLabel.textContent = '帯同時間（終了）';
-    if (fieldDurHint) fieldDurHint.textContent = '開始は上の日時、終了はここで指定します（24:00〜26:00で深夜跨ぎ可）。';
+    if (fieldDurHint) fieldDurHint.textContent = '開始は上の日時、終了は時間と分（15分刻み）で指定します（24:00〜26:00で深夜跨ぎ可）。';
     if (fend && !fend.value) {
       setTimeBlockEndDefaults();
     }
@@ -813,13 +830,12 @@ function updatePlaceTypeFields() {
     if (placeNameWrapper) placeNameWrapper.style.display = 'none';
     if (frameSection) frameSection.style.display = 'none';
 
-    const reservedAtInput = document.getElementById('reserved_at');
     const endLabel = placeType === 'break' ? '休憩時間（終了）' : '予定時間（終了）';
     if (fieldEndLabel) fieldEndLabel.textContent = endLabel;
     if (fieldDurHint) {
-      fieldDurHint.textContent = '開始・終了を指定します（24:00〜26:00で深夜跨ぎ可）。';
+      fieldDurHint.textContent = '開始・終了を時間と分（15分刻み）で指定します（24:00〜26:00で深夜跨ぎ可）。';
     }
-    if (reservedAtInput) reservedAtInput.setAttribute('required', 'required');
+    syncStartDatetimeRequired(true);
     setTimeBlockEndDefaults();
   }
   // 未選択の場合：開始日時以外を非表示
@@ -829,8 +845,7 @@ function updatePlaceTypeFields() {
     if (areaSection) areaSection.style.display = 'none';
     if (menuSection) menuSection.style.display = 'none';
     if (additionalMenuSection) additionalMenuSection.style.display = 'none';
-    const reservedAtInput = document.getElementById('reserved_at');
-    if (reservedAtInput) reservedAtInput.removeAttribute('required');
+    syncStartDatetimeRequired(false);
   }
 
   // 現場名は出張/帯同の場合のみ表示

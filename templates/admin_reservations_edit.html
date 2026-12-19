@@ -60,24 +60,33 @@
     <label id="reserved_at_label" class="form-field" style="display: block; margin-bottom: 6px; font-weight: 600; color: #1E3A5F;">開始日時</label>
     <div class="admin-reservation-start-pickers">
       <div class="admin-reservation-native-input-wrap">
-        <input type="text" id="reserved_at_date" class="admin-reservation-start-date" aria-label="開始日" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="2026-11-25" value="{{ reservation.reserved_at_date_part or '' }}">
+        <input type="date" id="reserved_at_date" class="admin-reservation-start-date" aria-label="開始日" autocomplete="off" value="{{ reservation.reserved_at_date_part or '' }}">
       </div>
-      <div class="admin-reservation-native-input-wrap">
-        <input type="text" id="reserved_at_time" class="admin-reservation-start-time" aria-label="開始時刻" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="14:00" value="{{ reservation.reserved_at_time_part or '' }}">
-      </div>
+      {% set start_clock = reservation.reserved_at_time_part or '' %}
+      {% set selected_hour = '%02d'|format(start_clock.split(':')[0]|int) if start_clock and ':' in start_clock else '' %}
+      {% set selected_minute = '%02d'|format(start_clock.split(':')[1]|int) if start_clock and ':' in start_clock else '' %}
+      {% set hour_id = 'reserved_at_hour' %}
+      {% set minute_id = 'reserved_at_minute' %}
+      {% set hour_label = '開始時' %}
+      {% set minute_label = '開始分' %}
+      {% include '_admin_reservation_clock_selects.html' %}
     </div>
     <input type="hidden" name="reserved_at" id="reserved_at" value="{{ reservation.reserved_at_display_local or '' }}">
-    <small style="color: #666; font-size: 0.85rem; display: block; margin-top: 4px;">日付は 2026-11-25、時刻は 14:00 の形式で入力できます（24:00〜26:00可）。院内・出張・帯同・予定・休憩で同じ開始日時です。</small>
+    <small style="color: #666; font-size: 0.85rem; display: block; margin-top: 4px;">日付はカレンダー、時刻は時間と分（15分刻み）から選べます。24:00〜26:00も選べます。院内・出張・帯同・予定・休憩で同じ開始日時です。</small>
   </div>
 
   <div id="field_duration_section" style="margin-bottom: 20px; {% if reservation.place_type in ['field', 'break', 'personal'] %}{% else %}display: none;{% endif %} position: relative;">
     <label id="field_end_time_label" class="form-field" style="display: block; margin-bottom: 6px; font-weight: 600; color: #1E3A5F;">{% if reservation.place_type == 'break' %}休憩時間（終了）{% elif reservation.place_type == 'personal' %}予定時間（終了）{% else %}帯同時間（終了）{% endif %}</label>
-    <div class="admin-reservation-start-pickers">
-      <div class="admin-reservation-native-input-wrap">
-        <input type="text" name="field_end_time" id="field_end_time" class="admin-reservation-start-time" aria-label="終了時刻" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="15:00" value="{{ reservation.field_end_time_display or '' }}">
-      </div>
-    </div>
-    <small id="field_duration_hint" style="color: #666; font-size: 0.85rem; display: block; margin-top: 4px;">{% if reservation.place_type == 'break' %}開始・終了を指定します（24:00〜26:00で深夜跨ぎ可）。{% elif reservation.place_type == 'personal' %}開始・終了を指定します（24:00〜26:00で深夜跨ぎ可）。{% else %}開始は上の日時、終了はここで指定します（24:00〜26:00で深夜跨ぎ可）。{% endif %}</small>
+    {% set end_clock = reservation.field_end_time_display or '' %}
+    {% set selected_hour = '%02d'|format(end_clock.split(':')[0]|int) if end_clock and ':' in end_clock else '' %}
+    {% set selected_minute = '%02d'|format(end_clock.split(':')[1]|int) if end_clock and ':' in end_clock else '' %}
+    {% set hour_id = 'field_end_hour' %}
+    {% set minute_id = 'field_end_minute' %}
+    {% set hour_label = '終了時' %}
+    {% set minute_label = '終了分' %}
+    {% include '_admin_reservation_clock_selects.html' %}
+    <input type="hidden" name="field_end_time" id="field_end_time" value="{{ reservation.field_end_time_display or '' }}">
+    <small id="field_duration_hint" style="color: #666; font-size: 0.85rem; display: block; margin-top: 4px;">{% if reservation.place_type == 'break' %}開始・終了を時間と分（15分刻み）で指定します（24:00〜26:00で深夜跨ぎ可）。{% elif reservation.place_type == 'personal' %}開始・終了を時間と分（15分刻み）で指定します（24:00〜26:00で深夜跨ぎ可）。{% else %}開始は上の日時、終了は時間と分（15分刻み）で指定します（24:00〜26:00で深夜跨ぎ可）。{% endif %}</small>
   </div>
 
   <div id="area_section" style="margin-bottom: 20px; display: none;">
@@ -557,6 +566,15 @@ function updatePlaceTypeFields() {
   if (nominationSection) nominationSection.style.display = (placeType === 'break' || placeType === 'personal') ? 'none' : 'block';
   if (frameSection && (placeType === 'break' || placeType === 'personal')) frameSection.style.display = 'none';
   if (adminPriceWrap) adminPriceWrap.style.display = (placeType === 'break' || placeType === 'field' || placeType === 'personal') ? 'none' : 'block';
+  function syncStartDatetimeRequired(on) {
+    ['reserved_at_date', 'reserved_at_hour', 'reserved_at_minute'].forEach(function(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (on) el.setAttribute('required', 'required');
+      else el.removeAttribute('required');
+    });
+  }
+
   const reservedAtLabel = document.getElementById('reserved_at_label');
   if (reservedAtLabel) reservedAtLabel.textContent = '開始日時';
   if (datetimeSection) datetimeSection.style.display = 'block';
@@ -566,25 +584,23 @@ function updatePlaceTypeFields() {
     if (areaSection) areaSection.style.display = 'block';
     if (menuSection) menuSection.style.display = 'block';
     if (additionalMenuSection) additionalMenuSection.style.display = 'block';
-    const reservedAtInput = document.getElementById('reserved_at');
     const areaSelect = document.getElementById('area');
     const menuSelect = document.getElementById('menu');
-    if (reservedAtInput) reservedAtInput.setAttribute('required', 'required');
+    syncStartDatetimeRequired(true);
     if (areaSelect) areaSelect.setAttribute('required', 'required');
     if (menuSelect) menuSelect.setAttribute('required', 'required');
   } else if (placeType === 'field') {
     if (areaSection) areaSection.style.display = 'none';
     if (menuSection) menuSection.style.display = 'none';
     if (additionalMenuSection) additionalMenuSection.style.display = 'none';
-    const reservedAtInput = document.getElementById('reserved_at');
     const areaSelect = document.getElementById('area');
     const menuSelect = document.getElementById('menu');
     if (areaSelect) areaSelect.removeAttribute('required');
     if (menuSelect) menuSelect.removeAttribute('required');
-    if (reservedAtInput) reservedAtInput.setAttribute('required', 'required');
+    syncStartDatetimeRequired(true);
     if (fieldDur) fieldDur.style.display = 'block';
     if (fieldEndLabel) fieldEndLabel.textContent = '帯同時間（終了）';
-    if (fieldDurHint) fieldDurHint.textContent = '開始は上の日時、終了はここで指定します（24:00〜26:00で深夜跨ぎ可）。';
+    if (fieldDurHint) fieldDurHint.textContent = '開始は上の日時、終了は時間と分（15分刻み）で指定します（24:00〜26:00で深夜跨ぎ可）。';
   } else if (placeType === 'break' || placeType === 'personal') {
     if (areaSection) areaSection.style.display = 'none';
     if (menuSection) menuSection.style.display = 'none';
@@ -592,19 +608,17 @@ function updatePlaceTypeFields() {
     if (fieldDur) fieldDur.style.display = 'block';
     const cardLabel = placeType === 'break' ? '休憩' : '予定';
     if (fieldEndLabel) fieldEndLabel.textContent = cardLabel + '時間（終了）';
-    if (fieldDurHint) fieldDurHint.textContent = '開始・終了を指定します（24:00〜26:00で深夜跨ぎ可）。';
-    const reservedAtInput = document.getElementById('reserved_at');
+    if (fieldDurHint) fieldDurHint.textContent = '開始・終了を時間と分（15分刻み）で指定します（24:00〜26:00で深夜跨ぎ可）。';
     const areaSelect = document.getElementById('area');
     const menuSelect = document.getElementById('menu');
     if (areaSelect) areaSelect.removeAttribute('required');
     if (menuSelect) menuSelect.removeAttribute('required');
-    if (reservedAtInput) reservedAtInput.setAttribute('required', 'required');
+    syncStartDatetimeRequired(true);
   } else {
     if (areaSection) areaSection.style.display = 'none';
     if (menuSection) menuSection.style.display = 'none';
     if (additionalMenuSection) additionalMenuSection.style.display = 'none';
-    const reservedAtInput = document.getElementById('reserved_at');
-    if (reservedAtInput) reservedAtInput.removeAttribute('required');
+    syncStartDatetimeRequired(false);
     if (fieldDur) fieldDur.style.display = 'none';
   }
 

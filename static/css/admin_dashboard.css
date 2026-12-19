@@ -290,7 +290,7 @@
   max-width: 800px;
   width: 100%;
   box-sizing: border-box;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* datetime-local / time は OS ネイティブ UI の最小幅が広く、単独では親を押し広げることがある */
@@ -332,8 +332,8 @@
 }
 
 .admin-reservation-end-time-select {
-  flex: 1 1 0;
-  min-width: 0;
+  flex: 1 1 auto;
+  min-width: 6rem;
   width: auto;
   padding: 10px;
   border: 1px solid #ddd;
@@ -344,7 +344,8 @@
 }
 
 .admin-reservation-start-pickers {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
   align-items: stretch;
   gap: 8px;
   width: 100%;
@@ -354,17 +355,30 @@
 }
 
 .admin-reservation-start-pickers .admin-reservation-native-input-wrap {
-  flex: 1 1 auto;
+  min-width: 0;
   width: auto;
-  min-width: 8rem;
   max-width: 100%;
   overflow: visible;
+}
+
+#admin-reservation-form .admin-reservation-start-pickers .admin-reservation-end-time-pickers,
+#admin-reservation-edit-form .admin-reservation-start-pickers .admin-reservation-end-time-pickers {
+  min-width: 15.5rem;
+  width: max-content;
+  max-width: none;
+}
+
+#admin-reservation-form .admin-reservation-start-pickers .admin-reservation-end-time-select,
+#admin-reservation-edit-form .admin-reservation-start-pickers .admin-reservation-end-time-select {
+  flex: 0 0 6.5rem;
+  min-width: 6.5rem;
+  width: 6.5rem;
 }
 
 .admin-reservation-start-date,
 .admin-reservation-start-time {
   display: block;
-  min-width: 8rem;
+  min-width: 0;
   min-height: 44px;
   width: 100%;
   max-width: 100%;
@@ -483,8 +497,10 @@
   }
 
   #admin-reservation-form input[type="datetime-local"],
+  #admin-reservation-form input[type="date"],
   #admin-reservation-form input.reservation-datetime-input,
   #admin-reservation-edit-form input[type="datetime-local"],
+  #admin-reservation-edit-form input[type="date"],
   #admin-reservation-edit-form input.reservation-datetime-input {
     width: 100%;
     max-width: 100%;
@@ -513,20 +529,29 @@
     box-sizing: border-box;
   }
 
-  .admin-reservation-end-time-pickers {
+  .admin-reservation-end-time-pickers,
+  #admin-reservation-form .admin-reservation-start-pickers .admin-reservation-end-time-pickers,
+  #admin-reservation-edit-form .admin-reservation-start-pickers .admin-reservation-end-time-pickers {
+    flex: none;
+    min-width: 0;
     max-width: 100%;
+    width: 100%;
+    height: auto;
   }
 
   #admin-reservation-form .admin-reservation-end-time-select,
-  #admin-reservation-edit-form .admin-reservation-end-time-select {
+  #admin-reservation-edit-form .admin-reservation-end-time-select,
+  #admin-reservation-form .admin-reservation-start-pickers .admin-reservation-end-time-select,
+  #admin-reservation-edit-form .admin-reservation-start-pickers .admin-reservation-end-time-select {
     width: auto;
+    min-width: 6rem;
     max-width: 100%;
-    flex: 1 1 0;
+    flex: 1 1 auto;
   }
 
   .admin-reservation-start-pickers {
     max-width: 100%;
-    flex-direction: column;
+    grid-template-columns: 1fr;
     align-items: stretch;
   }
 

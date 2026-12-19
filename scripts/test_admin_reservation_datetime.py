@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -23,6 +24,11 @@ def report(ok, name, detail=""):
     else:
         FAILED += 1
         print(f"FAIL: {name} {detail}")
+
+
+def option_is_selected(html, value):
+    attrs = re.findall(rf'<option value="{re.escape(value)}"([^>]*)>', html)
+    return any("selected" in item for item in attrs)
 
 
 def main():
@@ -89,8 +95,16 @@ def main():
     report("reserved_at_date_part" in edit_html and "reserved_at_time_part" in edit_html, "編集画面は保存済み日時を表示する")
     report('type="hidden" name="reserved_at"' in new_html and 'type="hidden" name="reserved_at"' in edit_html, "送信値はhiddenで日付・時刻入力と同期する")
     report("datetime-local" not in new_html and "datetime-local" not in edit_html, "datetime-local非表示欄に依存しない")
-    report('id="field_end_time"' in new_html and 'type="text"' in new_html, "新規の予定終了も手入力できる")
-    report('id="field_end_hour"' not in new_html and 'id="field_end_hour"' not in edit_html, "終了時刻のプルダウンにしない")
+    report('type="date"' in new_html and 'id="reserved_at_date"' in new_html, "新規の開始日はカレンダーで選ぶ")
+    report('type="date"' in edit_html and 'id="reserved_at_date"' in edit_html, "編集の開始日はカレンダーで選ぶ")
+    report("hour_id = 'reserved_at_hour'" in new_html and "minute_id = 'reserved_at_minute'" in new_html, "新規の開始時刻は時間と分を選ぶ")
+    report("hour_id = 'reserved_at_hour'" in edit_html and "minute_id = 'reserved_at_minute'" in edit_html, "編集の開始時刻は時間と分を選ぶ")
+    report("hour_id = 'field_end_hour'" in new_html and "minute_id = 'field_end_minute'" in new_html, "新規の終了時刻は時間と分を選ぶ")
+    report("hour_id = 'field_end_hour'" in edit_html and "minute_id = 'field_end_minute'" in edit_html, "編集の終了時刻は時間と分を選ぶ")
+    report('type="hidden" name="field_end_time"' in new_html and 'type="hidden" name="field_end_time"' in edit_html, "終了時刻は選択結果を送る")
+    clock_html = open(os.path.join(ROOT, "templates/_admin_reservation_clock_selects.html"), encoding="utf-8").read()
+    report("[0, 15, 30, 45]" in clock_html, "分は15分刻み")
+    report("range(27)" in clock_html, "時刻は00時から26時まで選べる")
     report("field_end_time_display" in edit_html, "編集画面は保存済みの終了時刻を表示する")
     report("initial_end_time" in new_html, "新規予定の終了もクリック時刻から初期表示する")
 
@@ -129,10 +143,11 @@ def main():
     report(
         "selectReservationFieldOnFocus" in menus_js
         and "dateEl.addEventListener('input'" not in menus_js
-        and "timeEl.addEventListener('input'" not in menus_js,
-        "編集中は入力のたびに値を作り直さない",
+        and "timeEl.addEventListener('input'" not in menus_js
+        and "hourEl.addEventListener('change'" in menus_js,
+        "時刻は選んだときだけ反映する",
     )
-    report('maxlength="8"' in edit_html and 'maxlength="5"' not in edit_html, "編集の時刻欄は5文字で打ち直せなくしない")
+    report('maxlength="8"' not in edit_html and 'placeholder="14:00"' not in edit_html, "編集の時刻は手入力欄にしない")
     css = open(os.path.join(ROOT, "static/css/admin_dashboard.css"), encoding="utf-8").read()
     wrap_css = css.split(".admin-reservation-start-pickers .admin-reservation-native-input-wrap", 1)[-1][:500]
     report(
@@ -140,6 +155,54 @@ def main():
         "狭い画面でも開始・終了欄の高さを0にしない",
         wrap_css[:120],
     )
+    report(
+        "min-width: 15.5rem" in css
+        and "min-width: 6.5rem" in css
+        and "grid-template-columns: minmax(0, 1fr) max-content" in css,
+        "デスクトップでは時刻の時間と分を細くしない",
+    )
+
+    from jinja2 import Environment, FileSystemLoader
+
+    env = Environment(loader=FileSystemLoader(os.path.join(ROOT, "templates")))
+    clock = env.get_template("_admin_reservation_clock_selects.html")
+
+    snapped = clock.render(
+        hour_id="reserved_at_hour",
+        minute_id="reserved_at_minute",
+        hour_label="開始時",
+        minute_label="開始分",
+        selected_hour="14",
+        selected_minute="07",
+    )
+    report(
+        option_is_selected(snapped, "14") and option_is_selected(snapped, "00"),
+        "7分は00分として選択される",
+        snapped[snapped.find("reserved_at_minute"):snapped.find("reserved_at_minute") + 280],
+    )
+
+    late = clock.render(
+        hour_id="field_end_hour",
+        minute_id="field_end_minute",
+        hour_label="終了時",
+        minute_label="終了分",
+        selected_hour="25",
+        selected_minute="53",
+    )
+    report(
+        option_is_selected(late, "26") and option_is_selected(late, "00"),
+        "25:53は26:00として選択される",
+    )
+
+    empty = clock.render(
+        hour_id="reserved_at_hour",
+        minute_id="reserved_at_minute",
+        hour_label="開始時",
+        minute_label="開始分",
+        selected_hour="",
+        selected_minute="",
+    )
+    report(">時</option>" in empty and ">分</option>" in empty, "未指定の時刻は時と分の選択から始める")
 
     print(f"\n{PASSED} passed, {FAILED} failed")
     return 1 if FAILED else 0

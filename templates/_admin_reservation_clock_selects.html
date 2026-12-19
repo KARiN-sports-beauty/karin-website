@@ -1,0 +1,38 @@
+<div class="admin-reservation-end-time-pickers">
+  {% set clock_ns = namespace(hour=none, minute=none) %}
+  {% if selected_hour not in [none, ''] %}
+    {% set clock_ns.hour = selected_hour|int %}
+    {% set raw_minute = selected_minute|default(0, true)|int %}
+    {% set minute_ratio = raw_minute / 15 %}
+    {% set clock_ns.minute = (minute_ratio|round(0, 'common')|int) * 15 %}
+    {% if clock_ns.minute >= 60 %}
+      {% set clock_ns.hour = clock_ns.hour + 1 %}
+      {% set clock_ns.minute = 0 %}
+    {% endif %}
+    {% if clock_ns.hour > 26 %}
+      {% set clock_ns.hour = 26 %}
+      {% set clock_ns.minute = 0 %}
+    {% elif clock_ns.hour == 26 %}
+      {% set clock_ns.minute = 0 %}
+    {% endif %}
+  {% endif %}
+  <select id="{{ hour_id }}" class="admin-reservation-end-time-select" aria-label="{{ hour_label }}">
+    {% if clock_ns.hour is none %}
+      <option value="" selected>時</option>
+    {% endif %}
+    {% for h in range(27) %}
+      {% set hv = '%02d'|format(h) %}
+      <option value="{{ hv }}" {% if clock_ns.hour is not none and clock_ns.hour == h %}selected{% endif %}>{{ hv }}</option>
+    {% endfor %}
+  </select>
+  <span class="admin-reservation-end-time-sep" aria-hidden="true">:</span>
+  <select id="{{ minute_id }}" class="admin-reservation-end-time-select" aria-label="{{ minute_label }}">
+    {% if clock_ns.minute is none %}
+      <option value="" selected>分</option>
+    {% endif %}
+    {% for m in [0, 15, 30, 45] %}
+      {% set mv = '%02d'|format(m) %}
+      <option value="{{ mv }}" {% if clock_ns.hour == 26 and m != 0 %}disabled{% endif %} {% if clock_ns.minute is not none and clock_ns.minute == m %}selected{% endif %}>{{ mv }}</option>
+    {% endfor %}
+  </select>
+</div>

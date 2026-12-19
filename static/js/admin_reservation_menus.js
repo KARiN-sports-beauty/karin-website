@@ -145,26 +145,42 @@ function getFieldEndTimePickers() {
   };
 }
 
+function constrainMinuteSelect(hourEl, minEl) {
+  if (!hourEl || !minEl) return;
+  const lock = hourEl.value === '26';
+  Array.from(minEl.options).forEach((opt) => {
+    if (!opt.value) return;
+    opt.disabled = lock && opt.value !== '00';
+  });
+  if (lock && minEl.value !== '00') minEl.value = '00';
+}
+
+function applyClockToSelects(hourEl, minEl, clock) {
+  if (!hourEl || !minEl) return;
+  const total = parseExtendedHmToMinute(clock);
+  if (total === null) return;
+  const hm = formatExtendedHm(snapTotalMinutesToStep(total));
+  const parts = hm.split(':');
+  hourEl.value = parts[0];
+  constrainMinuteSelect(hourEl, minEl);
+  minEl.value = parts[1];
+}
+
 function writeFieldEndTimeFromPickers() {
   const { hourEl, minEl, hidden } = getFieldEndTimePickers();
-  if (!hidden) return;
-  if (hourEl && minEl) {
-    hidden.value = `${hourEl.value}:${minEl.value}`;
-  }
+  if (!hidden || !hourEl || !minEl || !hourEl.value || !minEl.value) return;
+  constrainMinuteSelect(hourEl, minEl);
+  hidden.value = `${hourEl.value}:${minEl.value}`;
 }
 
 function syncFieldEndTimePickersFromInput() {
   const { hourEl, minEl, hidden } = getFieldEndTimePickers();
-  if (!hidden) return;
-  let total = parseExtendedHmToMinute(hidden.value.trim());
+  if (!hidden || !hourEl || !minEl) return;
+  const total = parseExtendedHmToMinute(hidden.value.trim());
   if (total === null) return;
   const hm = formatExtendedHm(snapTotalMinutesToStep(total));
   hidden.value = hm;
-  if (hourEl && minEl) {
-    const parts = hm.split(':');
-    hourEl.value = parts[0];
-    minEl.value = parts[1];
-  }
+  applyClockToSelects(hourEl, minEl, hm);
 }
 
 function snapExtendedTimeInput(input) {
@@ -205,32 +221,37 @@ function snapDatetimeLocalInput(input) {
 function getReservedAtParts() {
   return {
     dateEl: document.getElementById('reserved_at_date'),
-    timeEl: document.getElementById('reserved_at_time'),
+    hourEl: document.getElementById('reserved_at_hour'),
+    minEl: document.getElementById('reserved_at_minute'),
     input: document.getElementById('reserved_at'),
   };
 }
 
 function syncReservedAtPartsFromInput() {
-  const { dateEl, timeEl, input } = getReservedAtParts();
-  if (!dateEl || !timeEl || !input || !input.value) return;
+  const { dateEl, hourEl, minEl, input } = getReservedAtParts();
+  if (!dateEl || !hourEl || !minEl || !input || !input.value) return;
   const raw = input.value.replace(' ', 'T');
   const parts = raw.split('T');
   if (parts[0] && parts[0].length >= 10) dateEl.value = parts[0].slice(0, 10);
-  if (parts[1]) {
-    const total = parseExtendedHmToMinute(parts[1]);
-    if (total !== null) timeEl.value = formatExtendedHm(total);
-  }
+  if (parts[1]) applyClockToSelects(hourEl, minEl, parts[1]);
 }
 
 function syncReservedAtFromParts() {
-  const { dateEl, timeEl, input } = getReservedAtParts();
-  if (!dateEl || !timeEl || !input) return;
-  const dateValue = formatReservationDateInput(dateEl.value);
-  if (dateValue.length === 10) dateEl.value = dateValue;
-  const total = parseExtendedHmToMinute(timeEl.value);
-  if (dateValue.length < 10 || total === null) return;
+  const { dateEl, hourEl, minEl, input } = getReservedAtParts();
+  if (!dateEl || !hourEl || !minEl || !input) return;
+  const dateValue = String(dateEl.value || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateValue) || !hourEl.value || !minEl.value) {
+    input.value = '';
+    return;
+  }
+  constrainMinuteSelect(hourEl, minEl);
+  const total = parseExtendedHmToMinute(`${hourEl.value}:${minEl.value}`);
+  if (total === null) {
+    input.value = '';
+    return;
+  }
   const clock = formatExtendedHm(snapTotalMinutesToStep(total));
-  timeEl.value = clock;
+  applyClockToSelects(hourEl, minEl, clock);
   input.value = `${dateValue}T${clock}`;
 }
 
@@ -250,19 +271,17 @@ function bindReservationDatetimeInput(input) {
   if (input && !input.dataset.timeStepBound) {
     input.dataset.timeStepBound = '1';
     input.addEventListener('change', () => snapDatetimeLocalInput(input));
-    input.addEventListener('blur', () => snapDatetimeLocalInput(input));
     snapDatetimeLocalInput(input);
   }
-  const dateEl = document.getElementById('reserved_at_date');
+  const { dateEl, hourEl, minEl } = getReservedAtParts();
   const timeEl = document.getElementById('reserved_at_time');
-  if (dateEl && timeEl && !dateEl.dataset.timePartBound) {
+  if (dateEl && dateEl.type === 'text') selectReservationFieldOnFocus(dateEl);
+  if (timeEl && timeEl.type === 'text') selectReservationFieldOnFocus(timeEl);
+  if (dateEl && hourEl && minEl && !dateEl.dataset.timePartBound) {
     dateEl.dataset.timePartBound = '1';
-    selectReservationFieldOnFocus(dateEl);
-    selectReservationFieldOnFocus(timeEl);
     dateEl.addEventListener('change', syncReservedAtFromParts);
-    timeEl.addEventListener('change', syncReservedAtFromParts);
-    dateEl.addEventListener('blur', syncReservedAtFromParts);
-    timeEl.addEventListener('blur', syncReservedAtFromParts);
+    hourEl.addEventListener('change', syncReservedAtFromParts);
+    minEl.addEventListener('change', syncReservedAtFromParts);
     if (input && input.value) syncReservedAtPartsFromInput();
     else syncReservedAtFromParts();
   }
@@ -276,19 +295,18 @@ function bindReservationTimeInputs() {
   const hourEl = document.getElementById('field_end_hour');
   const minEl = document.getElementById('field_end_minute');
   if (hourEl && minEl) {
+    syncFieldEndTimePickersFromInput();
     if (!fieldEndInput.dataset.timePickerBound) {
       fieldEndInput.dataset.timePickerBound = '1';
       const onPick = () => snapExtendedTimeInput(fieldEndInput);
       hourEl.addEventListener('change', onPick);
       minEl.addEventListener('change', onPick);
     }
-    syncFieldEndTimePickersFromInput();
   }
 
   if (fieldEndInput.dataset.timeStepBound) return;
   fieldEndInput.dataset.timeStepBound = '1';
-  selectReservationFieldOnFocus(fieldEndInput);
+  if (fieldEndInput.type === 'text') selectReservationFieldOnFocus(fieldEndInput);
   fieldEndInput.addEventListener('change', () => snapExtendedTimeInput(fieldEndInput));
-  fieldEndInput.addEventListener('blur', () => snapExtendedTimeInput(fieldEndInput));
   snapExtendedTimeInput(fieldEndInput);
 }
