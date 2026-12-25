@@ -355,10 +355,12 @@
 }
 
 .admin-reservation-start-pickers .admin-reservation-native-input-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   width: auto;
   max-width: 100%;
-  overflow: visible;
+  overflow: hidden;
 }
 
 #admin-reservation-form .admin-reservation-start-pickers .admin-reservation-end-time-pickers,
@@ -388,6 +390,7 @@
   font-size: 1rem;
   box-sizing: border-box;
   background: #fff;
+  overflow: hidden;
 }
 
 .admin-reservation-datetime-sr {
@@ -403,9 +406,28 @@
 }
 
 #admin-reservation-form input[type="datetime-local"]::-webkit-datetime-edit,
-#admin-reservation-edit-form input[type="datetime-local"]::-webkit-datetime-edit {
+#admin-reservation-edit-form input[type="datetime-local"]::-webkit-datetime-edit,
+#admin-reservation-form .admin-reservation-start-date::-webkit-datetime-edit,
+#admin-reservation-edit-form .admin-reservation-start-date::-webkit-datetime-edit,
+#admin-reservation-form .admin-reservation-start-date::-webkit-datetime-edit-fields-wrapper,
+#admin-reservation-edit-form .admin-reservation-start-date::-webkit-datetime-edit-fields-wrapper,
+#admin-reservation-form .admin-reservation-start-date::-webkit-date-and-time-value,
+#admin-reservation-edit-form .admin-reservation-start-date::-webkit-date-and-time-value {
   min-width: 0;
   max-width: 100%;
+  overflow: hidden;
+}
+
+#admin-reservation-form .admin-reservation-start-date::-webkit-date-and-time-value,
+#admin-reservation-edit-form .admin-reservation-start-date::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+#admin-reservation-form .admin-reservation-start-date::-webkit-calendar-picker-indicator,
+#admin-reservation-edit-form .admin-reservation-start-date::-webkit-calendar-picker-indicator {
+  flex-shrink: 0;
+  margin-left: 4px;
+  margin-right: 0;
 }
 
 /* 患者検索（width:100% + padding/border で親枠からはみ出すのを防ぐ） */
@@ -489,7 +511,7 @@
 
   #admin-reservation-form .admin-reservation-native-input-wrap,
   #admin-reservation-edit-form .admin-reservation-native-input-wrap {
-    overflow: visible;
+    overflow: hidden;
     flex: none;
     width: 100%;
     min-width: 0;
@@ -557,11 +579,13 @@
 
   #admin-reservation-form .admin-reservation-start-pickers .admin-reservation-native-input-wrap,
   #admin-reservation-edit-form .admin-reservation-start-pickers .admin-reservation-native-input-wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     flex: none;
     width: 100%;
     max-width: 100%;
     min-width: 0;
-    overflow: visible;
+    overflow: hidden;
   }
 
   #admin-reservation-form .admin-reservation-start-date,
@@ -573,6 +597,7 @@
     min-width: 0;
     min-height: 44px;
     flex: none;
+    overflow: hidden;
   }
 
   #karte-search {
